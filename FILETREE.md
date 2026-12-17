@@ -1,5 +1,6 @@
 ```text
 aur-pkgbuilder/                           Assaurus fork, original checkout location
+│   AUR checkout: ~/aur/assaurus/         Published PKGBUILD and .SRCINFO
 ├── SESSION.md                            Local release checkpoint
 ├── FILETREE.md                           Release-focused file map
 ├── .github/README.rst                    GitHub landing page and upstream credit
