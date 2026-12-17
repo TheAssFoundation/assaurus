@@ -382,7 +382,7 @@ async fn check_namcap_package(dir: &Path, events: &Sender<LogLine>) -> CheckRepo
     };
     let pkg_str = pkg_path.to_string_lossy();
     let _ = events
-        .send(LogLine::Info(format!("$ namcap -i {}", &pkg_str)))
+        .send(LogLine::Info(format!("$ namcap -i {pkg_str}")))
         .await;
     match stream_subprocess("namcap", &["-i", pkg_str.as_ref()], dir, events).await {
         Ok(status) if status.success() => CheckReport::pass(CheckId::NamcapPackage),

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Module structure visualisation for aur-pkgbuilder.
+# Module structure visualisation for assaurus.
 #
 # Generates a text tree plus per-module DOT / PNG / SVG dependency graphs
 # for every top-level folder under `src/`.
@@ -44,8 +44,8 @@ if ! command -v cargo-modules &>/dev/null; then
   cargo install cargo-modules
 fi
 
-# aur-pkgbuilder is a binary crate (no lib.rs), so target the bin.
-CRATE_TARGET=(--bin aur-pkgbuilder)
+# assaurus is a binary crate (no lib.rs), so target the bin.
+CRATE_TARGET=(--bin assaurus)
 
 printf "%bGenerating module tree (binary)…%b\n" "$COLOR_BLUE" "$COLOR_RESET"
 cargo modules structure "${CRATE_TARGET[@]}" > "$MODULES_DIR/module_tree.txt"

@@ -1315,7 +1315,7 @@ fn public_path_for(private: &std::path::Path) -> PathBuf {
 fn whoami_comment() -> String {
     let user = std::env::var("USER").unwrap_or_else(|_| "aur".to_string());
     let host = gtk4::glib::host_name().to_string();
-    format!("{user}@{host} (aur-pkgbuilder)")
+    format!("{user}@{host} (assaurus)")
 }
 
 #[cfg(test)]

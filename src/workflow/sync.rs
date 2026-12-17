@@ -13,7 +13,7 @@ use super::package::PackageDef;
 /// User agent for PKGBUILD HTTP fetches (matches [`super::aur_account`] RPC client style).
 fn pkgbuild_http_client() -> Result<reqwest::Client, reqwest::Error> {
     reqwest::Client::builder()
-        .user_agent(concat!("aur-pkgbuilder/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("assaurus/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(20))
         .connect_timeout(Duration::from_secs(10))
         .build()

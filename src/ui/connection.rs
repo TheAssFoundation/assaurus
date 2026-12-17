@@ -268,6 +268,7 @@ pub fn build(shell: &MainShell, state: &AppStateRef) -> NavigationPage {
     ssh_row.set_text(&sshkey.to_string_lossy());
     let state_ssh = state.clone();
     ssh_row.connect_changed(move |row| {
+        state_ssh.borrow_mut().ssh_ok = false;
         let text = row.text().to_string();
         state_ssh.borrow_mut().config.ssh_key = if text.is_empty() {
             None
@@ -410,6 +411,7 @@ pub fn build(shell: &MainShell, state: &AppStateRef) -> NavigationPage {
         },
     );
     content.append(&probe_section);
+    content.append(&ui::signing::group());
 
     // --- Continue button ---
     //

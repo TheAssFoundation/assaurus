@@ -1,4 +1,4 @@
-# Makefile for aur-pkgbuilder
+# Makefile for assaurus
 # Invoked from the repo root via the wrapper Makefile (`make <target>`).
 # Or: `make -C dev <target>`
 
@@ -43,11 +43,11 @@ check: ## Check compilation without a full debug build
 # This crate has no library target — test the binary crate explicitly.
 test: ## Run tests (single-threaded)
 	@printf "%bRunning tests...%b\n" "$(COLOR_BLUE)" "$(COLOR_RESET)"
-	cargo test --bin aur-pkgbuilder -- --test-threads=1
+	cargo test --bin assaurus -- --test-threads=1
 
 test-ignored: ## Run ignored tests
 	@printf "%bRunning ignored tests...%b\n" "$(COLOR_BLUE)" "$(COLOR_RESET)"
-	cargo test --bin aur-pkgbuilder -- --ignored --test-threads=1
+	cargo test --bin assaurus -- --ignored --test-threads=1
 
 build: ## Build debug binary
 	@printf "%bBuilding debug...%b\n" "$(COLOR_BLUE)" "$(COLOR_RESET)"

@@ -7,7 +7,7 @@ use crate::state::{AppState, AppStateRef};
 use crate::ui;
 use crate::workflow::registry::Registry;
 
-pub const APP_ID: &str = "io.github.firstp1ck.aur_pkgbuilder";
+pub const APP_ID: &str = "io.github.TheAssFoundation.assaurus";
 
 pub fn build(app: &Application) {
     let mut load_errors = Vec::new();
@@ -20,6 +20,7 @@ pub fn build(app: &Application) {
         Registry::default()
     });
     let state = AppState::new(config, registry);
+    crate::runtime::bind_ssh(&state);
     restore_last_opened_package(&state);
 
     let nav = NavigationView::new();
@@ -60,7 +61,7 @@ pub fn build(app: &Application) {
     let load_failed = !load_errors.is_empty();
     if load_failed {
         let body = format!(
-            "aur-pkgbuilder could not load saved data and will not overwrite the invalid file. Fix or move the named file, then restart.\n\n{}",
+            "assaurus could not load saved data and will not overwrite the invalid file. Fix or move the named file, then restart.\n\n{}",
             load_errors.join("\n\n")
         );
         let dialog = AlertDialog::new(Some("Saved data could not be loaded"), Some(&body));

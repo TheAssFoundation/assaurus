@@ -63,6 +63,7 @@ pub(crate) fn run_aur_ssh_probe(
     let probe_status = probe_status.clone();
     let probe_spinner = probe_spinner.clone();
     let probe_btn2 = probe_btn.clone();
+    let attempted = key.clone();
     runtime::spawn(
         async move {
             match preflight::probe_aur_ssh(key.as_deref()).await {
@@ -74,6 +75,10 @@ pub(crate) fn run_aur_ssh_probe(
             let prev_ssh = state2.borrow().ssh_ok;
             probe_spinner.stop();
             probe_btn2.set_sensitive(true);
+            if state2.borrow().config.ssh_key != attempted {
+                probe_status.set_text(&i18n::t("ssh_probe.retry"));
+                return;
+            }
             match result {
                 Ok(SshProbe::Authenticated { banner }) => {
                     state2.borrow_mut().ssh_ok = true;
@@ -85,6 +90,14 @@ pub(crate) fn run_aur_ssh_probe(
                     state2.borrow_mut().ssh_ok = false;
                     probe_status.set_text(&i18n::t("ssh_probe.key_rejected"));
                     probe_status.set_tooltip_text(Some(&banner));
+                    probe_status.set_css_classes(&["error"]);
+                }
+                Ok(SshProbe::Failed { stderr, .. })
+                    if stderr.contains("Host key verification failed") =>
+                {
+                    state2.borrow_mut().ssh_ok = false;
+                    probe_status.set_text(&i18n::t("ssh_probe.host"));
+                    probe_status.set_tooltip_text(Some(&stderr));
                     probe_status.set_css_classes(&["error"]);
                 }
                 Ok(SshProbe::Failed { stderr, exit_code }) => {

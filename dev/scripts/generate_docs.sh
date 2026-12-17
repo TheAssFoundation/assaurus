@@ -2,7 +2,7 @@
 #
 # Rust Documentation Generator
 #
-# This script generates comprehensive Rust documentation for aur-pkgbuilder using cargo doc.
+# This script generates comprehensive Rust documentation for assaurus using cargo doc.
 # It creates HTML documentation with code examples, API references, and cross-references.
 #
 # What it does:

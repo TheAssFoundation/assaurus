@@ -15,6 +15,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a4385e2e34eb35d6b3efe798b9eb88096925d87726c0798709bf56d9ed84af3"
 
 [[package]]
+name = "assaurus"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "async-channel",
+ "dirs",
+ "futures-util",
+ "gio",
+ "glib",
+ "gtk4",
+ "json_comments",
+ "libadwaita",
+ "once_cell",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "similar",
+ "thiserror 2.0.18",
+ "tokio",
+]
+
+[[package]]
 name = "async-channel"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -43,29 +66,6 @@ name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
-
-[[package]]
-name = "aur-pkgbuilder"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-channel",
- "dirs",
- "futures-util",
- "gio",
- "glib",
- "gtk4",
- "json_comments",
- "libadwaita",
- "once_cell",
- "reqwest",
- "serde",
- "serde_json",
- "serde_yaml",
- "similar",
- "thiserror 2.0.18",
- "tokio",
-]
 
 [[package]]
 name = "autocfg"

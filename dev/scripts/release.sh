@@ -16,7 +16,7 @@
 #     is updated in-repo.
 #
 #   • Phase 3 — Bump pkgver (and pkgrel per --pkgrel or prompt) in your local
-#     aur-pkgbuilder-bin PKGBUILD clone, and in aur-pkgbuilder-git when that path is
+#     assaurus-bin PKGBUILD clone, and in assaurus-git when that path is
 #     enabled (SKIP_AUR_GIT_PROCESS=false).
 #
 #   • Phase 4 — Quality gates (fmt, clippy, tests, check, cargo audit, cargo deny,
@@ -34,7 +34,7 @@
 # With --from-phase 5, only the Phase 5 block runs (for a version whose tag and CI
 # artifacts already exist). --dry-run prints what would run without mutating state.
 #
-# release.sh - Automated version release script for aur-pkgbuilder
+# release.sh - Automated version release script for assaurus
 #
 # What: Bash equivalent of dev/scripts/release.fish.
 #       Automates version bumps, docs, building, tag push (CI publishes GitHub Release), and AUR.
@@ -54,7 +54,7 @@
 #
 # Layout (optional env overrides; if unset, defaults below are used and
 # missing paths trigger interactive prompts):
-#   AUR_PKGBUILDER_AUR_BIN_DIR   Directory of the aur-pkgbuilder-bin AUR git clone (must contain PKGBUILD)
+#   AUR_PKGBUILDER_AUR_BIN_DIR   Directory of the assaurus-bin AUR git clone (must contain PKGBUILD)
 #   AUR_PKGBUILDER_AUR_GIT_DIR   Directory of an optional *-git AUR clone (this repo ships -bin only by default)
 #   AUR_PKGBUILDER_WIKI_DIR      Wiki git clone (optional; unset/empty skips wiki push)
 #   RELEASE_TAG_FORCE_NO_GPG    If 1 or true, create the release tag with git -c tag.gpgSign=false (CI/headless)
@@ -70,18 +70,18 @@ AUR_PKGBUILDER_DIR="$(realpath "${SCRIPT_DIR}/../..")"
 DEV_SCRIPTS_DIR="${AUR_PKGBUILDER_DIR}/dev/scripts"
 AUR_PUSH_SCRIPT="${DEV_SCRIPTS_DIR}/aur-push.sh"
 UPDATE_SHA_SCRIPT="${DEV_SCRIPTS_DIR}/update-sha256sums.sh"
-AUR_BIN_DIR="${AUR_PKGBUILDER_AUR_BIN_DIR:-${HOME}/aur-packages/aur-pkgbuilder-bin}"
-AUR_GIT_DIR="${AUR_PKGBUILDER_AUR_GIT_DIR:-${HOME}/aur-packages/aur-pkgbuilder-git}"
+AUR_BIN_DIR="${AUR_PKGBUILDER_AUR_BIN_DIR:-${HOME}/aur-packages/assaurus-bin}"
+AUR_GIT_DIR="${AUR_PKGBUILDER_AUR_GIT_DIR:-${HOME}/aur-packages/assaurus-git}"
 # Must match matrix `asset` names in .github/workflows/release.yml (uploaded release filenames).
-RELEASE_ASSET_X86_64="aur-pkgbuilder-x86_64"
-RELEASE_ASSET_AARCH64="aur-pkgbuilder-aarch64"
+RELEASE_ASSET_X86_64="assaurus-x86_64"
+RELEASE_ASSET_AARCH64="assaurus-aarch64"
 WIKI_DIR="${AUR_PKGBUILDER_WIKI_DIR:-}"
 DRY_RUN=false
 # AUR PKGBUILD pkgrel handling in phase 3: reset | keep | bump (set via --pkgrel or prompt)
 PKGREL_MODE=""
 PKGREL_CLI_SET=false
 SKIP_AUR_BIN_PROCESS=true
-# This repository maintains aur-pkgbuilder-bin only; set to false if you add a -git AUR package.
+# This repository maintains assaurus-bin only; set to false if you add a -git AUR package.
 SKIP_AUR_GIT_PROCESS=true
 SKIP_WIKI_PROCESS=false
 # 0 = full release; 5 = run phase 5 only (AUR/wiki after CI uploaded assets).
@@ -171,7 +171,7 @@ enable_report_mirroring() {
   if [[ "${RELEASE_REPORT_MIRRORING_ENABLED}" != true ]]; then
     exec > >(tee -a "${RELEASE_REPORT_FILE}") 2>&1
     RELEASE_REPORT_MIRRORING_ENABLED=true
-    echo "aur-pkgbuilder release log started: $(date -Iseconds)"
+    echo "assaurus release log started: $(date -Iseconds)"
     echo "Report file: ${RELEASE_REPORT_FILE}"
     echo
   fi
@@ -275,7 +275,7 @@ wait_for_release_asset() {
   local asset_name="${2}"
   local max_attempts=15
   local sleep_seconds=8
-  local asset_url="https://github.com/Firstp1ck/aur-pkgbuilder/releases/download/${tag}/${asset_name}"
+  local asset_url="https://github.com/TheAssFoundation/assaurus/releases/download/${tag}/${asset_name}"
   local i
 
   log_info "Checking release asset availability: ${asset_url}"
@@ -569,10 +569,10 @@ phase3_pkgbuild_updates() {
     return 0
   fi
 
-  log_step "Update aur-pkgbuilder-bin PKGBUILD"
+  log_step "Update assaurus-bin PKGBUILD"
   if [[ "${SKIP_AUR_BIN_PROCESS}" == true ]]; then
-    log_info "Skipping aur-pkgbuilder-bin PKGBUILD update."
-    mark_skipped "Phase 3.1: aur-pkgbuilder-bin PKGBUILD update"
+    log_info "Skipping assaurus-bin PKGBUILD update."
+    mark_skipped "Phase 3.1: assaurus-bin PKGBUILD update"
   elif [[ "${DRY_RUN}" == true ]]; then
     log_info "[DRY-RUN] Would update pkgver to ${new_ver} in ${AUR_BIN_DIR}/PKGBUILD"
     phase3_dry_run_pkgrel_msg
@@ -581,13 +581,13 @@ phase3_pkgbuild_updates() {
     sed -i "s/^pkgver=.*/pkgver=${new_ver}/" "${AUR_BIN_DIR}/PKGBUILD"
     apply_pkgrel_to_pkgbuild "${AUR_BIN_DIR}/PKGBUILD" "${PKGREL_MODE}" || return 1
     log_success "Updated ${AUR_BIN_DIR}/PKGBUILD (pkgrel mode: ${PKGREL_MODE})"
-    mark_done "Phase 3.1: aur-pkgbuilder-bin PKGBUILD updated"
+    mark_done "Phase 3.1: assaurus-bin PKGBUILD updated"
   fi
 
-  log_step "Update aur-pkgbuilder-git PKGBUILD"
+  log_step "Update assaurus-git PKGBUILD"
   if [[ "${SKIP_AUR_GIT_PROCESS}" == true ]]; then
-    log_info "Skipping aur-pkgbuilder-git PKGBUILD update."
-    mark_skipped "Phase 3.2: aur-pkgbuilder-git PKGBUILD update"
+    log_info "Skipping assaurus-git PKGBUILD update."
+    mark_skipped "Phase 3.2: assaurus-git PKGBUILD update"
   elif [[ "${DRY_RUN}" == true ]]; then
     log_info "[DRY-RUN] Would update pkgver to ${new_ver} in ${AUR_GIT_DIR}/PKGBUILD"
     phase3_dry_run_pkgrel_msg
@@ -597,7 +597,7 @@ phase3_pkgbuild_updates() {
     sed -i "s/^pkgver=.*/pkgver=${new_ver}/" "${AUR_GIT_DIR}/PKGBUILD"
     apply_pkgrel_to_pkgbuild "${AUR_GIT_DIR}/PKGBUILD" "${PKGREL_MODE}" || return 1
     log_success "Updated ${AUR_GIT_DIR}/PKGBUILD (pkgrel mode: ${PKGREL_MODE})"
-    mark_done "Phase 3.2: aur-pkgbuilder-git PKGBUILD updated"
+    mark_done "Phase 3.2: assaurus-git PKGBUILD updated"
   fi
 
   log_success "PKGBUILD updates complete"
@@ -625,7 +625,7 @@ phase4_build_release() {
     log_error "cargo clippy failed"
     confirm_continue "Continue despite clippy failure?" || return 1
   fi
-  if ! dry_run_cmd cargo test --bin aur-pkgbuilder; then
+  if ! dry_run_cmd cargo test --bin assaurus; then
     log_error "cargo test failed"
     confirm_continue "Continue despite test failure?" || return 1
   fi
@@ -712,7 +712,7 @@ phase4_build_release() {
     else
       log_info "No Release-docs file at ${release_file} — tag push still triggers CI; enrich the tag message if you want fuller release notes."
     fi
-    log_info "Monitor: https://github.com/Firstp1ck/aur-pkgbuilder/actions (workflow: Release)"
+    log_info "Monitor: https://github.com/TheAssFoundation/assaurus/actions (workflow: Release)"
   fi
 
   log_info "Skipping crates.io (this desktop application is distributed via GitHub releases and AUR, not crates.io)."
@@ -738,11 +738,11 @@ phase5_aur_update() {
   log_step "Updating AUR SHA sums"
 
   log_warn "Wait for GitHub Action 'release' to finish uploading the binary!"
-  log_info "Check: https://github.com/Firstp1ck/aur-pkgbuilder/actions"
+  log_info "Check: https://github.com/TheAssFoundation/assaurus/actions"
   wait_for_user "Press Enter when GitHub Action has completed..."
 
   if [[ "${SKIP_AUR_BIN_PROCESS}" == true ]]; then
-    log_info "Skipping AUR SHA sums (aur-pkgbuilder-bin process skipped)."
+    log_info "Skipping AUR SHA sums (assaurus-bin process skipped)."
     mark_skipped "Phase 5.1: AUR SHA update"
   else
     if [[ "${DRY_RUN}" == true ]]; then
@@ -792,38 +792,38 @@ phase5_aur_update() {
     fi
   fi
 
-  log_step "Pushing aur-pkgbuilder-bin to AUR"
+  log_step "Pushing assaurus-bin to AUR"
   if [[ "${SKIP_AUR_BIN_PROCESS}" == true ]]; then
-    log_info "Skipping aur-pkgbuilder-bin AUR push."
-    mark_skipped "Phase 5.2: aur-pkgbuilder-bin AUR push"
+    log_info "Skipping assaurus-bin AUR push."
+    mark_skipped "Phase 5.2: assaurus-bin AUR push"
   elif [[ "${DRY_RUN}" == true ]]; then
     log_info "[DRY-RUN] Would run ${AUR_PUSH_SCRIPT} in ${AUR_BIN_DIR}"
   else
     cd "${AUR_BIN_DIR}"
     log_info "Running ${AUR_PUSH_SCRIPT} in ${AUR_BIN_DIR}..."
     "${AUR_PUSH_SCRIPT}" || { log_warn "aur-push.sh may have failed"; confirm_continue "Continue anyway?" || return 1; }
-    log_success "Pushed aur-pkgbuilder-bin to AUR"
-    mark_done "Phase 5.2: aur-pkgbuilder-bin pushed to AUR"
+    log_success "Pushed assaurus-bin to AUR"
+    mark_done "Phase 5.2: assaurus-bin pushed to AUR"
   fi
 
-  log_step "Pushing aur-pkgbuilder-git to AUR"
+  log_step "Pushing assaurus-git to AUR"
   if [[ "${SKIP_AUR_GIT_PROCESS}" == true ]]; then
-    log_info "Skipping aur-pkgbuilder-git AUR push."
-    mark_skipped "Phase 5.3: aur-pkgbuilder-git AUR push"
+    log_info "Skipping assaurus-git AUR push."
+    mark_skipped "Phase 5.3: assaurus-git AUR push"
   elif [[ "${DRY_RUN}" == true ]]; then
     log_info "[DRY-RUN] Would run ${AUR_PUSH_SCRIPT} in ${AUR_GIT_DIR}"
   else
     cd "${AUR_GIT_DIR}"
     log_info "Running ${AUR_PUSH_SCRIPT} in ${AUR_GIT_DIR}..."
     "${AUR_PUSH_SCRIPT}" || { log_warn "aur-push.sh may have failed"; confirm_continue "Continue anyway?" || return 1; }
-    log_success "Pushed aur-pkgbuilder-git to AUR"
-    mark_done "Phase 5.3: aur-pkgbuilder-git pushed to AUR"
+    log_success "Pushed assaurus-git to AUR"
+    mark_done "Phase 5.3: assaurus-git pushed to AUR"
   fi
 
   log_step "Syncing PKGBUILD(s) into upstream repo"
   if [[ "${SKIP_AUR_BIN_PROCESS}" == true ]]; then
-    log_info "Skipping PKGBUILD sync (aur-pkgbuilder-bin process skipped)."
-    mark_skipped "Phase 5.4: PKGBUILD sync to aur-pkgbuilder repo"
+    log_info "Skipping PKGBUILD sync (assaurus-bin process skipped)."
+    mark_skipped "Phase 5.4: PKGBUILD sync to assaurus repo"
   elif [[ "${SKIP_AUR_GIT_PROCESS}" == true ]]; then
     if [[ "${DRY_RUN}" == true ]]; then
       log_info "[DRY-RUN] Would copy ${AUR_BIN_DIR}/PKGBUILD to ${AUR_PKGBUILDER_DIR}/PKGBUILD-bin"
@@ -837,12 +837,12 @@ phase5_aur_update() {
       git commit -m "Update PKGBUILD-bin for v${new_ver}" || log_warn "PKGBUILD commit failed or nothing to commit"
       git push origin || { log_error "Failed to push PKGBUILD changes"; confirm_continue "Continue anyway?" || return 1; }
       log_success "PKGBUILD-bin changes pushed to origin"
-      mark_done "Phase 5.4: PKGBUILD-bin sync to aur-pkgbuilder repo"
+      mark_done "Phase 5.4: PKGBUILD-bin sync to assaurus repo"
     fi
   elif [[ "${DRY_RUN}" == true ]]; then
     log_info "[DRY-RUN] Would copy ${AUR_BIN_DIR}/PKGBUILD to ${AUR_PKGBUILDER_DIR}/PKGBUILD-bin"
     log_info "[DRY-RUN] Would copy ${AUR_GIT_DIR}/PKGBUILD to ${AUR_PKGBUILDER_DIR}/PKGBUILD-git"
-    log_info "[DRY-RUN] Would commit and push PKGBUILD changes to aur-pkgbuilder repo"
+    log_info "[DRY-RUN] Would commit and push PKGBUILD changes to assaurus repo"
   else
     cp "${AUR_BIN_DIR}/PKGBUILD" "${AUR_PKGBUILDER_DIR}/PKGBUILD-bin"
     cp "${AUR_GIT_DIR}/PKGBUILD" "${AUR_PKGBUILDER_DIR}/PKGBUILD-git"
@@ -853,7 +853,7 @@ phase5_aur_update() {
     git commit -m "Update PKGBUILDs for v${new_ver}" || log_warn "PKGBUILD commit failed or nothing to commit"
     git push origin || { log_error "Failed to push PKGBUILD changes"; confirm_continue "Continue anyway?" || return 1; }
     log_success "PKGBUILD changes pushed to origin"
-    mark_done "Phase 5.4: PKGBUILD sync to aur-pkgbuilder repo"
+    mark_done "Phase 5.4: PKGBUILD sync to assaurus repo"
   fi
 
   log_step "Pushing Wiki Changes"
@@ -904,19 +904,19 @@ ensure_release_layout_directories() {
     resolved="$(expand_tilde "${AUR_BIN_DIR}")"
     if [[ -d "${resolved}" ]] && [[ -f "${resolved}/PKGBUILD" ]]; then
       AUR_BIN_DIR="$(cd "${resolved}" && pwd)"
-      log_success "aur-pkgbuilder-bin AUR directory: ${AUR_BIN_DIR}"
-      mark_done "Configured aur-pkgbuilder-bin directory"
+      log_success "assaurus-bin AUR directory: ${AUR_BIN_DIR}"
+      mark_done "Configured assaurus-bin directory"
       break
     fi
-    log_warn "aur-pkgbuilder-bin path invalid or missing PKGBUILD: ${resolved}"
-    printf "%bEnter path to aur-pkgbuilder-bin clone (%bs%b to skip, %bq%b to abort): %b" "${CYAN}" "${BOLD}" "${RESET}" "${BOLD}" "${RESET}" "${RESET}"
+    log_warn "assaurus-bin path invalid or missing PKGBUILD: ${resolved}"
+    printf "%bEnter path to assaurus-bin clone (%bs%b to skip, %bq%b to abort): %b" "${CYAN}" "${BOLD}" "${RESET}" "${BOLD}" "${RESET}" "${RESET}"
     read -r input || return 1
     case "${input}" in
       s|S)
         SKIP_AUR_BIN_PROCESS=true
         AUR_BIN_DIR=""
-        log_warn "aur-pkgbuilder-bin process will be skipped for this run."
-        mark_skipped "Skipped aur-pkgbuilder-bin process by user choice"
+        log_warn "assaurus-bin process will be skipped for this run."
+        mark_skipped "Skipped assaurus-bin process by user choice"
         break
         ;;
       q|Q) log_error "Aborted."; return 1 ;;
@@ -926,25 +926,25 @@ ensure_release_layout_directories() {
   done
 
   if [[ "${SKIP_AUR_GIT_PROCESS}" == true ]]; then
-    log_info "Skipping aur-pkgbuilder-git layout check (SKIP_AUR_GIT_PROCESS=true)."
+    log_info "Skipping assaurus-git layout check (SKIP_AUR_GIT_PROCESS=true)."
   else
     while true; do
       resolved="$(expand_tilde "${AUR_GIT_DIR}")"
       if [[ -d "${resolved}" ]] && [[ -f "${resolved}/PKGBUILD" ]]; then
         AUR_GIT_DIR="$(cd "${resolved}" && pwd)"
-        log_success "aur-pkgbuilder-git AUR directory: ${AUR_GIT_DIR}"
-        mark_done "Configured aur-pkgbuilder-git directory"
+        log_success "assaurus-git AUR directory: ${AUR_GIT_DIR}"
+        mark_done "Configured assaurus-git directory"
         break
       fi
-      log_warn "aur-pkgbuilder-git path invalid or missing PKGBUILD: ${resolved}"
-      printf "%bEnter path to aur-pkgbuilder-git clone (%bs%b to skip, %bq%b to abort): %b" "${CYAN}" "${BOLD}" "${RESET}" "${BOLD}" "${RESET}" "${RESET}"
+      log_warn "assaurus-git path invalid or missing PKGBUILD: ${resolved}"
+      printf "%bEnter path to assaurus-git clone (%bs%b to skip, %bq%b to abort): %b" "${CYAN}" "${BOLD}" "${RESET}" "${BOLD}" "${RESET}" "${RESET}"
       read -r input || return 1
       case "${input}" in
         s|S)
           SKIP_AUR_GIT_PROCESS=true
           AUR_GIT_DIR=""
-          log_warn "aur-pkgbuilder-git process will be skipped for this run."
-          mark_skipped "Skipped aur-pkgbuilder-git process by user choice"
+          log_warn "assaurus-git process will be skipped for this run."
+          mark_skipped "Skipped assaurus-git process by user choice"
           break
           ;;
         q|Q) log_error "Aborted."; return 1 ;;
@@ -1009,7 +1009,7 @@ check_prerequisites() {
     return 1
   fi
 
-  [[ -d "${AUR_PKGBUILDER_DIR}" ]] || { log_error "aur-pkgbuilder repo root not found: ${AUR_PKGBUILDER_DIR}"; return 1; }
+  [[ -d "${AUR_PKGBUILDER_DIR}" ]] || { log_error "assaurus repo root not found: ${AUR_PKGBUILDER_DIR}"; return 1; }
 
   log_success "All prerequisites met"
 }
@@ -1036,7 +1036,7 @@ check_prerequisites_phase5_only() {
     return 1
   fi
 
-  [[ -d "${AUR_PKGBUILDER_DIR}" ]] || { log_error "aur-pkgbuilder repo root not found: ${AUR_PKGBUILDER_DIR}"; return 1; }
+  [[ -d "${AUR_PKGBUILDER_DIR}" ]] || { log_error "assaurus repo root not found: ${AUR_PKGBUILDER_DIR}"; return 1; }
 
   log_success "Phase 5 prerequisites met"
 }
@@ -1157,7 +1157,7 @@ update_changelog() {
     cat > "${changelog_file}" <<'EOF'
 # Changelog
 
-All notable changes to aur-pkgbuilder will be documented in this file.
+All notable changes to assaurus will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
@@ -1395,7 +1395,7 @@ EOF
   fi
   echo
   log_info "Don't forget to verify:"
-  echo "  • GitHub release: https://github.com/Firstp1ck/aur-pkgbuilder/releases"
+  echo "  • GitHub release: https://github.com/TheAssFoundation/assaurus/releases"
   echo "  • GitHub Action uploaded the binary"
   echo "  • AUR packages are updated"
   echo

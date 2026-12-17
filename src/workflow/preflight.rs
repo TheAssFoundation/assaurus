@@ -359,8 +359,9 @@ pub async fn probe_aur_ssh(key: Option<&Path>) -> Result<SshProbe> {
         .arg("-o")
         .arg("ConnectTimeout=10");
     if let Some(key) = key {
-        cmd.arg("-i").arg(key);
+        cmd.args(["-o", "IdentitiesOnly=yes", "-i"]).arg(key);
     }
+    crate::runtime::configure_agent(&mut cmd);
     cmd.arg("aur@aur.archlinux.org");
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())

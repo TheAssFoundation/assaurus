@@ -1,10 +1,10 @@
 [package]
-name = "aur-pkgbuilder"
-version = "0.1.0"
+name = "assaurus"
+version = "0.2.0"
 edition = "2024"
 description = "GTK4/libadwaita GUI for building, validating, and publishing AUR packages"
 license = "MIT"
-repository = "https://github.com/Firstp1ck/aur-pkgbuilder"
+repository = "https://github.com/TheAssFoundation/assaurus"
 
 [dependencies]
 gtk4 = { version = "0.11", features = ["v4_14"] }

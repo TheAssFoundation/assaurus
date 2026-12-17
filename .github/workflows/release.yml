@@ -1,9 +1,6 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       version:
@@ -115,9 +112,9 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-latest
-            asset: aur-pkgbuilder-x86_64
+            asset: assaurus-x86_64
           - runner: ubuntu-24.04-arm
-            asset: aur-pkgbuilder-aarch64
+            asset: assaurus-aarch64
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout code
@@ -156,7 +153,7 @@ jobs:
         run: cargo build --release --locked
 
       - name: Stage binary for upload
-        run: cp target/release/aur-pkgbuilder "${{ matrix.asset }}"
+        run: cp target/release/assaurus "${{ matrix.asset }}"
 
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
@@ -180,9 +177,9 @@ jobs:
         run: |
           set -euo pipefail
           cd release-files
-          test -f aur-pkgbuilder-x86_64
-          test -f aur-pkgbuilder-aarch64
-          sha256sum aur-pkgbuilder-x86_64 aur-pkgbuilder-aarch64 > SHA256SUMS
+          test -f assaurus-x86_64
+          test -f assaurus-aarch64
+          sha256sum assaurus-x86_64 assaurus-aarch64 > SHA256SUMS
           echo "SHA256SUMS:"
           cat SHA256SUMS
 
@@ -208,8 +205,8 @@ jobs:
           name: Release ${{ needs.get-version.outputs.version }}
           body: ${{ steps.release-body.outputs.body }}
           files: |
-            release-files/aur-pkgbuilder-x86_64
-            release-files/aur-pkgbuilder-aarch64
+            release-files/assaurus-x86_64
+            release-files/assaurus-aarch64
             release-files/SHA256SUMS
           draft: false
           prerelease: ${{ needs.get-version.outputs.prerelease == 'true' }}

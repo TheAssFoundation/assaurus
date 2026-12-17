@@ -21,7 +21,7 @@ const LEGACY_REGISTRY_FILE: &str = "packages.json";
 const SCHEMA_VERSION: u32 = 1;
 
 const REGISTRY_HEADER: &str = "\
-// aur-pkgbuilder package registry (JSONC — // and /* */ comments are allowed)
+// assaurus package registry (JSONC — // and /* */ comments are allowed)
 //
 // The GUI owns this file: every save re-writes the generated header and JSON
 // object. User-added comments or notes anywhere in the file will not survive.

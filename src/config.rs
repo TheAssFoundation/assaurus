@@ -7,14 +7,14 @@ use anyhow::{Context, Result, anyhow};
 use json_comments::StripComments;
 use serde::{Deserialize, Serialize};
 
-const APP_DIR_NAME: &str = "aur-pkgbuilder";
+const APP_DIR_NAME: &str = "assaurus";
 const CONFIG_FILE: &str = "config.jsonc";
 const LEGACY_CONFIG_FILE: &str = "config.json";
 
 /// Comment header written at the top of `config.jsonc`. Kept as a single
 /// source of truth so edits here show up in every saved file.
 const CONFIG_HEADER: &str = "\
-// aur-pkgbuilder configuration (JSONC — // and /* */ comments are allowed)
+// assaurus configuration (JSONC — // and /* */ comments are allowed)
 //
 // The GUI owns this file: every save re-writes the generated header and JSON
 // object. User-added comments or notes anywhere in the file will not survive.
@@ -168,10 +168,7 @@ pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let tmp = parent.join(format!(
-        ".aur-pkgbuilder.{}.{stamp}.tmp",
-        std::process::id()
-    ));
+    let tmp = parent.join(format!(".assaurus.{}.{stamp}.tmp", std::process::id()));
     let result = (|| -> Result<()> {
         let mut file = fs::OpenOptions::new()
             .create_new(true)
@@ -212,11 +209,29 @@ fn default_work_dir() -> Option<PathBuf> {
 
 fn default_ssh_key() -> Option<PathBuf> {
     let home = dirs::home_dir()?;
-    for name in ["id_ed25519", "id_rsa", "id_ecdsa"] {
+    preferred_key(&home)
+}
+
+fn preferred_key(home: &std::path::Path) -> Option<PathBuf> {
+    for name in ["aur", "id_ed25519", "id_rsa", "id_ecdsa"] {
         let p = home.join(".ssh").join(name);
         if p.exists() {
             return Some(p);
         }
     }
     None
+}
+
+#[test]
+fn prefers_dedicated_aur_identity() {
+    let home = std::env::temp_dir().join(format!("assaurus-test-{}", std::process::id()));
+    std::fs::create_dir(&home).unwrap();
+    let ssh = home.join(".ssh");
+    std::fs::create_dir(&ssh).unwrap();
+    for name in ["aur", "id_ed25519"] {
+        std::fs::write(ssh.join(name), []).unwrap();
+    }
+    let selected = preferred_key(&home);
+    std::fs::remove_dir_all(home).unwrap();
+    assert_eq!(selected, Some(ssh.join("aur")));
 }

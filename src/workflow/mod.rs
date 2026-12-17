@@ -10,6 +10,7 @@ pub mod pkgbuild_edit;
 pub mod preflight;
 pub mod privilege;
 pub mod registry;
+pub mod signing;
 pub mod ssh_setup;
 pub mod sync;
 pub mod validate;

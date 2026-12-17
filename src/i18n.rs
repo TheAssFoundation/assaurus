@@ -1,6 +1,6 @@
 //! Runtime UI translations from `config/locales/*.yml`, with the same install
-//! layout as pacsea: `/usr/share/aur-pkgbuilder/locales/` plus optional
-//! `/usr/share/aur-pkgbuilder/config/i18n.yml` for defaults and fallbacks.
+//! layout as pacsea: `/usr/share/assaurus/locales/` plus optional
+//! `/usr/share/assaurus/config/i18n.yml` for defaults and fallbacks.
 //!
 //! What: Resolves dotted keys (for example `app.window_title`) against the active
 //! locale map, falling back to `en-US` when a key is missing, then to the key
@@ -27,7 +27,7 @@ use std::sync::{Mutex, OnceLock};
 use serde_yaml::Value;
 
 /// Share directory name under `/usr/share/` (matches `PKGBUILD-bin`).
-const APP_SHARE: &str = "aur-pkgbuilder";
+const APP_SHARE: &str = "assaurus";
 
 /// Active UI locale selected from config or environment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,7 +47,7 @@ struct I18nHolder {
 static HOLDER: Mutex<Option<I18nHolder>> = Mutex::new(None);
 static FALLBACK_EN: OnceLock<I18nHolder> = OnceLock::new();
 
-/// What: Returns true when `cargo_toml` is this crate's manifest (`name = "aur-pkgbuilder"`).
+/// What: Returns true when `cargo_toml` is this crate's manifest (`name = "assaurus"`).
 ///
 /// Inputs:
 /// - `cargo_toml`: Path to a `Cargo.toml` file.
@@ -82,14 +82,14 @@ fn crate_name_is_aur_pkgbuilder(cargo_toml: &Path) -> bool {
             .strip_prefix('"')
             .and_then(|s| s.strip_suffix('"'))
             .or_else(|| rest.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')));
-        if name == Some("aur-pkgbuilder") {
+        if name == Some("assaurus") {
             return true;
         }
     }
     false
 }
 
-/// What: Finds `.../config` at the aur-pkgbuilder repo root for dev (cwd walk).
+/// What: Finds `.../config` at the assaurus repo root for dev (cwd walk).
 ///
 /// Output:
 /// - `Some(repo/config)` when [`std::env::current_dir`] or an ancestor contains
@@ -117,7 +117,7 @@ fn config_dir_from_cwd_walk() -> Option<PathBuf> {
 ///
 /// Output:
 /// - First match: project `config/locales` via cwd walk, then `CARGO_MANIFEST_DIR/config/locales`,
-///   `CARGO_MANIFEST_DIR/locales`, `/usr/share/aur-pkgbuilder/locales`.
+///   `CARGO_MANIFEST_DIR/locales`, `/usr/share/assaurus/locales`.
 #[must_use]
 pub fn find_locales_dir() -> Option<PathBuf> {
     if let Some(cfg) = config_dir_from_cwd_walk() {
@@ -143,7 +143,7 @@ pub fn find_locales_dir() -> Option<PathBuf> {
     None
 }
 
-/// What: Locate `i18n.yml` (development or under `/usr/share/aur-pkgbuilder/config/`).
+/// What: Locate `i18n.yml` (development or under `/usr/share/assaurus/config/`).
 ///
 /// Output:
 /// - First match: project `config/i18n.yml` via cwd walk, then manifest path, then installed.
@@ -583,15 +583,13 @@ mod tests {
 
     #[test]
     fn crate_name_detects_aur_pkgbuilder_manifest() {
-        let dir = std::env::temp_dir().join(format!(
-            "aur-pkgbuilder-cargo-name-test-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("assaurus-cargo-name-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
         std::fs::write(
             dir.join("Cargo.toml"),
-            "[package]\nname = \"aur-pkgbuilder\"\nversion = \"0\"\n",
+            "[package]\nname = \"assaurus\"\nversion = \"0\"\n",
         )
         .expect("write");
         assert!(crate_name_is_aur_pkgbuilder(&dir.join("Cargo.toml")));
@@ -610,10 +608,8 @@ mod tests {
 
     #[test]
     fn disk_overrides_embedded_for_en_us() {
-        let dir = std::env::temp_dir().join(format!(
-            "aur-pkgbuilder-i18n-disk-test-{}",
-            std::process::id()
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("assaurus-i18n-disk-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mkdir");
         std::fs::write(dir.join("en-US.yml"), "app.window_title: FromDisk\n").expect("write");

@@ -1,4 +1,21 @@
-app.window_title: AUR Builder
+app.window_title: Assaurus
+ssh_probe.host: 'Verify server in SSH setup → Update known_hosts'
+ssh_probe.retry: 'Key changed — test again'
+sign.title: 'Release signing · OpenPGP'
+sign.help: 'SSH connects to AUR. GPG signs release files. Select your full public fingerprint below; signing requires the corresponding private key in GnuPG.'
+sign.refresh: 'Refresh'
+sign.copy: 'Copy fingerprint'
+sign.copied: 'Public fingerprint copied for your AUR profile.'
+sign.local: 'Local key'
+sign.public: 'Public key · verify only'
+sign.create: 'Sign file…'
+sign.verify: 'Verify file…'
+sign.choose: 'Choose the original release file'
+sign.busy: 'Waiting for GnuPG…'
+sign.done: 'Signed and verified .asc'
+sign.valid: 'Valid signature'
+sign.hint: 'Choose the original file for both actions. Its signature is stored beside it with .asc appended.'
+sign.empty: 'No signing keys found. Check gpg --list-keys --fingerprint or import a public key.'
 log_view.placeholder: |-
   No output yet.
 
@@ -559,7 +576,7 @@ shell.home_tab_0: Home - (0 Packages)
 shell.home_tab_1: Home - (1 Package)
 shell.home_tab_n: Home - ({n} Packages)
 shell.pick_package_hint: Pick a package on the Home tab first.
-shell.root_page_title: AUR Builder
+shell.root_page_title: Assaurus
 shell.sync_tab_pkg: Sync - {pkg}
 shell.sync_tab_plain: Sync
 shell.tab.build: Build

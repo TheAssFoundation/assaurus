@@ -399,7 +399,7 @@ fn format_ssh_add_agent_access_error(operation: &str, detail: &str) -> String {
              This process does not have a working agent socket (common when the app was started from \
              an application menu rather than a shell where `ssh-agent` is already running).\n\n\
              What to try: use Check agent / ssh-add in this app to start an embedded ssh-agent when \
-             needed, launch aur-pkgbuilder from a terminal that already has SSH_AUTH_SOCK, or \
+             needed, launch assaurus from a terminal that already has SSH_AUTH_SOCK, or \
              configure your desktop session to export SSH_AUTH_SOCK into graphical applications."
         )
     } else {
@@ -678,7 +678,9 @@ pub async fn ensure_known_hosts_entry() -> Result<KnownHostsState, SshSetupError
         if all_fingerprints_trusted(&fingerprints, &trusted) {
             return Ok(KnownHostsState::AlreadyPresent);
         }
-        remove_host_entries(AUR_HOSTNAME).await?;
+        return Err(SshSetupError::Other(anyhow::anyhow!(
+            "AUR host key mismatch. Compare ssh-keygen -F aur.archlinux.org -l with {AUR_WEB_HOMEPAGE} before changing known_hosts."
+        )));
     }
 
     let scanned = ssh_keyscan(AUR_HOSTNAME).await?;
@@ -706,15 +708,22 @@ pub async fn ensure_known_hosts_entry() -> Result<KnownHostsState, SshSetupError
         _ => false,
     };
     if needs_nl {
-        file.write_all(b"\n").await.ok();
+        file.write_all(b"\n")
+            .await
+            .context("separating known_hosts entries")?;
     }
     file.write_all(scanned.as_bytes())
         .await
         .with_context(|| format!("writing {}", path.display()))?;
     if !scanned.ends_with('\n') {
-        file.write_all(b"\n").await.ok();
+        file.write_all(b"\n")
+            .await
+            .context("finishing known_hosts entry")?;
     }
-    let _ = fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).await;
+    file.flush().await.context("flushing known_hosts")?;
+    fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644))
+        .await
+        .context("setting known_hosts permissions")?;
 
     let fingerprints = fingerprint_each(&scanned).await;
     Ok(KnownHostsState::Added { fingerprints })
@@ -798,10 +807,7 @@ async fn atomic_write_with_mode(path: &Path, bytes: &[u8], mode: u32) -> Result<
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
-    let tmp = parent.join(format!(
-        ".aur-pkgbuilder.{}.{stamp}.tmp",
-        std::process::id()
-    ));
+    let tmp = parent.join(format!(".assaurus.{}.{stamp}.tmp", std::process::id()));
     let result = async {
         let mut file = OpenOptions::new()
             .create_new(true)
@@ -864,30 +870,6 @@ async fn existing_host_entries(host: &str) -> Result<String, SshSetupError> {
         )));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
-async fn remove_host_entries(host: &str) -> Result<(), SshSetupError> {
-    let path = ssh_dir()?.join("known_hosts");
-    let output = Command::new("ssh-keygen")
-        .arg("-R")
-        .arg(host)
-        .arg("-f")
-        .arg(&path)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .await
-        .with_context(|| format!("spawning ssh-keygen -R {host}"))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(SshSetupError::Other(anyhow::anyhow!(
-            "could not remove stale {host} entries from {}: {}",
-            path.display(),
-            stderr.trim()
-        )));
-    }
-    Ok(())
 }
 
 /// What: Decide whether every fingerprint found in `known_hosts` is trusted.
@@ -1024,7 +1006,7 @@ fn extract_sha256_fingerprints_from_html(html: &str) -> Vec<String> {
 
 async fn fetch_aur_ssh_hostkey_sha256_refresh() -> Result<Vec<String>, SshSetupError> {
     let client = reqwest::Client::builder()
-        .user_agent(concat!("aur-pkgbuilder/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("assaurus/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(15))
         .build()
         .map_err(|e| SshSetupError::Other(anyhow::anyhow!(e)))?;
@@ -1043,7 +1025,10 @@ async fn fetch_aur_ssh_hostkey_sha256_refresh() -> Result<Vec<String>, SshSetupE
 
 async fn trusted_aur_ssh_hostkey_sha256() -> Vec<String> {
     match fetch_aur_ssh_hostkey_sha256_refresh().await {
-        Ok(v) if (3..=10).contains(&v.len()) => v,
+        Ok(v) if (3..=10).contains(&v.len()) => v
+            .into_iter()
+            .filter(|fp| AUR_SSH_HOSTKEY_SHA256_FALLBACK.contains(&fp.as_str()))
+            .collect(),
         _ => AUR_SSH_HOSTKEY_SHA256_FALLBACK
             .iter()
             .map(|s| (*s).to_string())
@@ -1344,7 +1329,7 @@ Host github.com
             .arg("-N")
             .arg("")
             .arg("-C")
-            .arg("test@aur-pkgbuilder")
+            .arg("test@assaurus")
             .arg("-f")
             .arg(&private)
             .stdin(std::process::Stdio::null())
@@ -1363,7 +1348,7 @@ Host github.com
         let (private, public) = generate_test_key(&dir);
         std::fs::remove_file(&public).expect("removing .pub");
 
-        let (key, state) = ensure_aur_key_in_dir(&dir, "test@aur-pkgbuilder")
+        let (key, state) = ensure_aur_key_in_dir(&dir, "test@assaurus")
             .await
             .expect("ensure_aur_key_in_dir");
         assert_eq!(state, KeyState::Reused);
@@ -1388,7 +1373,7 @@ Host github.com
         let sentinel = "ssh-ed25519 AAAAsentinel sentinel@comment\n";
         std::fs::write(&public, sentinel).expect("writing sentinel .pub");
 
-        let (_key, state) = ensure_aur_key_in_dir(&dir, "test@aur-pkgbuilder")
+        let (_key, state) = ensure_aur_key_in_dir(&dir, "test@assaurus")
             .await
             .expect("ensure_aur_key_in_dir");
         assert_eq!(state, KeyState::Reused);

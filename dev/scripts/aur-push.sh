@@ -5,8 +5,8 @@
 # For `-bin` packages, retries after `updpkgsums` when checksums drift.
 #
 # Usage:
-#   cd <aur-clone>           # e.g. ssh://aur@aur.archlinux.org/aur-pkgbuilder-bin.git
-#   ../aur-pkgbuilder/dev/scripts/aur-push.sh "commit message…"
+#   cd <aur-clone>           # e.g. ssh://aur@aur.archlinux.org/assaurus-bin.git
+#   ../assaurus/dev/scripts/aur-push.sh "commit message…"
 
 set -euo pipefail
 

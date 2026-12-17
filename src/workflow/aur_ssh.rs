@@ -229,8 +229,10 @@ pub async fn run(
         .arg("-o")
         .arg("ConnectTimeout=10");
     if let Some(k) = key {
-        ssh.arg("-i").arg(k);
+        ssh.args(["-o", "IdentitiesOnly=yes", "-i"]).arg(k);
     }
+    crate::runtime::configure_agent(&mut ssh);
+    ssh.args(["-o", "StrictHostKeyChecking=yes"]);
     ssh.arg("aur@aur.archlinux.org");
     for arg in &remote {
         ssh.arg(arg);

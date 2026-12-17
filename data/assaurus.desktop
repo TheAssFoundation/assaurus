@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=aur-pkgbuilder
+Name=Assaurus
 Comment=GUI for building and publishing Arch User Repository packages
-Exec=aur-pkgbuilder
-Icon=aur-pkgbuilder
+Exec=assaurus
+Icon=assaurus
 Terminal=false
 Categories=Development;PackageManager;GTK;
 Keywords=aur;pacman;makepkg;pkgbuild;arch;

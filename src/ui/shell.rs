@@ -258,11 +258,15 @@ impl MainShell {
     /// Probe required tools + optional AUR SSH for the Connection tab indicator.
     pub fn spawn_connection_badge_refresh(&self, state: &AppStateRef) {
         let ssh_key = state.borrow().config.ssh_key.clone();
+        let attempted = ssh_key.clone();
         let shell = self.clone();
         let state2 = state.clone();
         runtime::spawn(
             async move { preflight::connection_tab_healthy(ssh_key).await },
             move |ok| {
+                if state2.borrow().config.ssh_key != attempted {
+                    return;
+                }
                 let prev = state2.borrow().ssh_ok;
                 state2.borrow_mut().ssh_ok = ok;
                 shell.apply_connection_tab_icon(Some(ok));

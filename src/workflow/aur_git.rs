@@ -32,10 +32,37 @@ const GIT_CAPTURE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(
 
 /// Apply non-interactive SSH transport settings to a Git command.
 fn harden_git_command(cmd: &mut Command) {
-    cmd.env(
-        "GIT_SSH_COMMAND",
-        "ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes",
+    crate::runtime::configure_agent(cmd);
+    configure_transport(cmd, crate::runtime::git_identity().as_deref());
+}
+
+fn configure_transport(cmd: &mut Command, key: Option<&Path>) {
+    // Git runs GIT_SSH_COMMAND through a shell. Keep its text constant and
+    // expand the path as exactly one quoted argument, even with spaces.
+    let transport = if let Some(path) = key {
+        cmd.env("ASSAURUS_IDENTITY", path);
+        r#"ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -i "$ASSAURUS_IDENTITY""#
+    } else {
+        "ssh -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes"
+    };
+    cmd.env("GIT_SSH_COMMAND", transport);
+}
+
+#[test]
+fn selected_identity_is_data_not_shell_text() {
+    let mut cmd = Command::new("git");
+    let path = Path::new("/home/test/key with 'quotes' $HOME");
+    configure_transport(&mut cmd, Some(path));
+    let vars: std::collections::HashMap<_, _> = cmd.as_std().get_envs().collect();
+    assert_eq!(
+        vars[std::ffi::OsStr::new("ASSAURUS_IDENTITY")],
+        Some(path.as_os_str())
     );
+    let transport = vars[std::ffi::OsStr::new("GIT_SSH_COMMAND")]
+        .unwrap()
+        .to_string_lossy();
+    assert!(transport.ends_with(r#"-i "$ASSAURUS_IDENTITY""#));
+    assert!(!transport.contains("quotes"));
 }
 
 /// Display-only rendering of a command line for error messages (never re-executed).

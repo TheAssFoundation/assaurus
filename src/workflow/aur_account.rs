@@ -27,7 +27,7 @@ const RPC_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 fn rpc_client() -> Result<reqwest::Client, AurAccountError> {
     reqwest::Client::builder()
-        .user_agent(concat!("aur-pkgbuilder/", env!("CARGO_PKG_VERSION"),))
+        .user_agent(concat!("assaurus/", env!("CARGO_PKG_VERSION"),))
         .timeout(RPC_TIMEOUT)
         .connect_timeout(RPC_CONNECT_TIMEOUT)
         .build()

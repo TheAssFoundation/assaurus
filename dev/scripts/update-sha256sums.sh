@@ -3,7 +3,7 @@
 #
 # Usage:
 #   # From within a directory containing a PKGBUILD:
-#   ../aur-pkgbuilder/dev/scripts/update-sha256sums.sh
+#   ../assaurus/dev/scripts/update-sha256sums.sh
 #
 #   # Or pass a target directory explicitly:
 #   dev/scripts/update-sha256sums.sh ./path/to/pkgbuild-dir

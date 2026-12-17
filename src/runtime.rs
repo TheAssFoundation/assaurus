@@ -8,6 +8,56 @@ use tokio::runtime::{Handle, Runtime};
 
 static RUNTIME: OnceLock<Runtime> = OnceLock::new();
 
+thread_local! {
+    static UI_STATE: std::cell::OnceCell<std::rc::Weak<std::cell::RefCell<crate::state::AppState>>> = const { std::cell::OnceCell::new() };
+}
+
+/// Bind the desktop session without keeping the window alive.
+pub(crate) fn bind_ssh(state: &crate::state::AppStateRef) {
+    UI_STATE.with(|slot| {
+        let _ = slot.set(std::rc::Rc::downgrade(state));
+    });
+}
+
+#[derive(Default)]
+struct Transport {
+    identity: Option<std::path::PathBuf>,
+    socket: Option<std::path::PathBuf>,
+}
+
+tokio::task_local! { static SSH: Transport; }
+
+// Only owned paths cross the GTK boundary. Each job keeps its original selection.
+fn snapshot() -> Transport {
+    UI_STATE.with(|slot| {
+        let Some(state) = slot.get().and_then(std::rc::Weak::upgrade) else {
+            return Transport::default();
+        };
+        let state = state.borrow();
+        Transport {
+            identity: state.config.ssh_key.clone(),
+            socket: state
+                .ssh_agent_session
+                .as_ref()
+                .map(|s| s.ssh_auth_sock.clone()),
+        }
+    })
+}
+
+/// Pass an app-started agent to SSH or Git without changing global environment.
+pub(crate) fn configure_agent(cmd: &mut tokio::process::Command) {
+    let _ = SSH.try_with(|ssh| {
+        if let Some(socket) = &ssh.socket {
+            cmd.env("SSH_AUTH_SOCK", socket);
+        }
+    });
+}
+
+/// Resolve the identity selected when the current job began.
+pub(crate) fn git_identity() -> Option<std::path::PathBuf> {
+    SSH.try_with(|ssh| ssh.identity.clone()).ok().flatten()
+}
+
 pub(crate) trait TaskFailure {
     fn from_task_failure(message: String) -> Self;
 }
@@ -101,7 +151,7 @@ pub fn init() {
     RUNTIME.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .enable_all()
-            .thread_name("aur-pkgbuilder-worker")
+            .thread_name("assaurus-worker")
             .build()
             .expect("failed to start Tokio runtime")
     });
@@ -123,6 +173,7 @@ where
     T: TaskOutput + Send + 'static,
 {
     let (tx, rx) = async_channel::bounded::<Result<T, String>>(1);
+    let fut = SSH.scope(snapshot(), fut);
     handle().spawn(async move {
         let outcome = AssertUnwindSafe(fut)
             .catch_unwind()
@@ -156,8 +207,9 @@ pub fn spawn_streaming<F, T, E>(
 {
     let (evt_tx, evt_rx) = async_channel::unbounded::<E>();
     let (done_tx, done_rx) = async_channel::bounded::<Result<T, String>>(1);
+    let ssh = snapshot();
     handle().spawn(async move {
-        let outcome = AssertUnwindSafe(fut(evt_tx.clone()))
+        let outcome = AssertUnwindSafe(SSH.scope(ssh, fut(evt_tx.clone())))
             .catch_unwind()
             .await
             .map_err(panic_message);

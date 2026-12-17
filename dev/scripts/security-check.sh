@@ -53,9 +53,9 @@ fi
 
 # ── cargo test ───────────────────────────────────────────────────────────
 section "cargo test"
-test_output=$(cargo test --bin aur-pkgbuilder 2>&1) && test_rc=0 || test_rc=$?
+test_output=$(cargo test --bin assaurus 2>&1) && test_rc=0 || test_rc=$?
 if [[ $test_rc -eq 0 ]]; then
-  pass "cargo test --bin aur-pkgbuilder"
+  pass "cargo test --bin assaurus"
 else
   printf "%s\n" "$test_output"
   fail "cargo test: failing tests"
