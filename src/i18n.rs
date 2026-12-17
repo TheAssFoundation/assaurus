@@ -126,15 +126,13 @@ pub fn find_locales_dir() -> Option<PathBuf> {
             return Some(locales);
         }
     }
-    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("config")
-        .join("locales");
-    if dev.is_dir() {
-        return Some(dev);
-    }
-    let legacy = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("locales");
-    if legacy.is_dir() {
-        return Some(legacy);
+    if cfg!(debug_assertions) {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        for dev in [root.join("config/locales"), root.join("locales")] {
+            if dev.is_dir() {
+                return Some(dev);
+            }
+        }
     }
     let installed = PathBuf::from("/usr/share").join(APP_SHARE).join("locales");
     if installed.is_dir() {
@@ -155,11 +153,11 @@ pub fn find_i18n_yml() -> Option<PathBuf> {
             return Some(yml);
         }
     }
-    let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("config")
-        .join("i18n.yml");
-    if dev.is_file() {
-        return Some(dev);
+    if cfg!(debug_assertions) {
+        let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("config/i18n.yml");
+        if dev.is_file() {
+            return Some(dev);
+        }
     }
     let installed = PathBuf::from("/usr/share")
         .join(APP_SHARE)
