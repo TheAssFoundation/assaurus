@@ -30,3 +30,10 @@ Getting started
 Use Sync, Validate, Build and Publish to review package changes before pushing.
 Assaurus keeps separate configuration under ``$XDG_CONFIG_HOME/assaurus``.
 The original project's documentation in the source tree describes upstream.
+
+GitHub metrics
+==============
+
+.. image:: https://raw.githubusercontent.com/TheAssFoundation/ass-reconnect/refs/heads/metrics/metrics.svg
+   :alt: TheAssFoundation GitHub metrics
+   :target: https://github.com/TheAssFoundation
